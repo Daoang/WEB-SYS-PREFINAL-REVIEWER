@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS Error Tracing Quiz - Mobile Responsive</title>
+    <style>
+        :root { --primary: #0054a6; --success: #28a745; --danger: #dc3545; --bg: #f8f9fa; --card-white: #ffffff; }
+        
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 10px; }
+        
+        .quiz-card { background: var(--card-white); width: 100%; max-width: 600px; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; box-sizing: border-box; }
+        
+        .progress-bar { height: 8px; background: #eee; border-radius: 4px; margin-bottom: 20px; overflow: hidden; }
+        #progress { height: 100%; background: var(--primary); width: 0%; transition: 0.3s; }
+        
+        .question-text { font-size: 1.2rem; font-weight: 600; margin-bottom: 20px; color: #333; line-height: 1.4; }
+        
+        .code-snippet { background: #272822; color: #f8f8f2; padding: 15px; border-radius: 8px; font-family: 'Courier New', monospace; text-align: left; margin-bottom: 20px; white-space: pre-wrap; word-break: break-all; font-size: 0.9rem; }
+        
+        .options-grid { display: grid; gap: 12px; }
+        
+        .option-btn { padding: 15px; border: 2px solid #eee; border-radius: 10px; background: white; cursor: pointer; transition: 0.2s; font-size: 1rem; font-weight: 500; }
+        
+        .option-btn:active { transform: scale(0.98); }
+        .option-btn.correct { background: var(--success) !important; color: white; border-color: var(--success); }
+        .option-btn.wrong { background: var(--danger) !important; color: white; border-color: var(--danger); }
+        
+        .stats { margin-top: 25px; font-weight: bold; color: var(--primary); font-size: 0.9rem; }
+        .hidden { display: none; }
+
+        @media screen and (max-width: 720px) {
+            .quiz-card { padding: 20px; border-radius: 10px; }
+            .question-text { font-size: 1.1rem; }
+            .code-snippet { font-size: 0.8rem; padding: 12px; }
+            .option-btn { padding: 12px; font-size: 0.95rem; }
+            h2 { font-size: 1.4rem; }
+        }
+
+        #answer-list { text-align: left; margin-top: 20px; max-height: 300px; overflow-y: auto; font-size: 0.85rem; border-top: 2px solid #eee; padding-top: 15px; }
+        .reset-btn { margin-top: 20px; padding: 12px 25px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-card" id="quiz-box">
+    <div class="progress-bar"><div id="progress"></div></div>
+    
+    <div id="quiz-content">
+        <div class="question-text" id="q-text">Initializing quiz...</div>
+        <div id="code-box" class="code-snippet hidden"></div>
+        <div class="options-grid" id="options"></div>
+        <div class="stats" id="stat-text">Score: 0 | Question: 1/70</div>
+    </div>
+
+    <div id="result-content" class="hidden">
+        <h2>Quiz Complete!</h2>
+        <div id="final-score" style="font-size: 2.5rem; color: var(--primary); margin: 10px 0;"></div>
+        <button class="reset-btn" onclick="location.reload()">Try Again</button>
+        <div id="answer-list"></div>
+    </div>
+</div>
+
+<script>
+const rawData = [
+    { q: "Which error occurs due to structural violations or typos like 'iff'?", code: "iff (true) { ... }", a: "SyntaxError", o: ["ReferenceError", "TypeError", "RangeError"] },
+    { q: "What error appears if you access a variable that has not been declared?", code: "let a = c; // c is not defined", a: "ReferenceError", o: ["SyntaxError", "TypeError", "RangeError"] },
+    { q: "What error occurs when assigning a new value to a constant variable?", code: "const val = 4;\nval = 3;", a: "TypeError", o: ["ReferenceError", "SyntaxError", "RangeError"] },
+    { q: "What is triggered by checking .length() on a number type?", code: "let num = 12;\nnum.length();", a: "TypeError", o: ["SyntaxError", "ReferenceError", "RangeError"] },
+    { q: "What error is generated for values outside the acceptable range?", code: "let arr = Array(-1);", a: "RangeError", o: ["TypeError", "ReferenceError", "SyntaxError"] },
+    { q: "What is logged when a 'return' statement is placed before a log?", code: "function msg() {\n  return;\n  console.log('Hello');\n}\nmsg();", a: "Nothing is displayed", o: ["Hello", "undefined", "Error"] },
+    { q: "Which tool executes code one instruction at a time for detailed analysis?", a: "Step Into", o: ["Step Over", "Step Out", "Resume"] },
+    { q: "Which debugger feature treats a function call as indivisible?", a: "Step Over", o: ["Step Into", "Step Out", "Resume"] },
+    { q: "The 'grammar' of a programming language is known as:", a: "Syntax", o: ["Vocabulary", "Keywords", "Logic"] },
+    { q: "What statement pauses the program execution at a specific line?", a: "debugger", o: ["break", "halt", "pause"] },
+    { q: "Which block is used to prevent a program from stopping when an error occurs?", a: "try...catch", o: ["finally", "if...else", "debugger"] },
+    { q: "Which variable is only usable inside its corresponding function block?", a: "Local variable", o: ["Global variable", "Universal variable", "Parameter"] },
+    { q: "What are the names placed in parentheses during function declaration?", a: "Parameters", o: ["Arguments", "Variables", "Locals"] },
+    { q: "What are the values passed to a function when it is called?", a: "Arguments", o: ["Parameters", "Inputs", "Results"] },
+    { q: "Which block always executes after try/catch no matter what?", a: "finally", o: ["else", "then", "end"] }
+];
+
+let quizItems = [];
+while(quizItems.length < 70) {
+    let base = rawData[quizItems.length % rawData.length];
+    quizItems.push({...base});
+}
+
+let currentIndex = 0;
+let currentScore = 0;
+let reviewLog = [];
+
+function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+
+function loadNext() {
+    if(currentIndex >= 70) return finishQuiz();
+    
+    const item = quizItems[currentIndex];
+    document.getElementById('q-text').innerText = item.q;
+    document.getElementById('stat-text').innerText = `Score: ${currentScore} | Question: ${currentIndex + 1}/70`;
+    document.getElementById('progress').style.width = `${(currentIndex / 70) * 100}%`;
+
+    const cBox = document.getElementById('code-box');
+    if(item.code) {
+        cBox.innerText = item.code;
+        cBox.classList.remove('hidden');
+    } else {
+        cBox.classList.add('hidden');
+    }
+
+    const optGrid = document.getElementById('options');
+    optGrid.innerHTML = '';
+    const choices = shuffle([item.a, ...item.o]);
+
+    choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = choice;
+        btn.onclick = () => validate(btn, choice, item.a);
+        optGrid.appendChild(btn);
+    });
+}
+
+function validate(btn, selected, correct) {
+    const all = document.querySelectorAll('.option-btn');
+    all.forEach(b => b.style.pointerEvents = 'none');
+
+    if(selected === correct) {
+        btn.classList.add('correct');
+        currentScore++;
+    } else {
+        btn.classList.add('wrong');
+        all.forEach(b => { if(b.innerText === correct) b.classList.add('correct'); });
+    }
+
+    reviewLog.push({q: quizItems[currentIndex].q, a: correct});
+
+    setTimeout(() => {
+        currentIndex++;
+        loadNext();
+    }, 800);
+}
+
+function finishQuiz() {
+    document.getElementById('quiz-content').classList.add('hidden');
+    document.getElementById('result-content').classList.remove('hidden');
+    document.getElementById('final-score').innerText = `${currentScore} / 70`;
+    
+    const list = document.getElementById('answer-list');
+    list.innerHTML = "<h3>Correct Answer Key:</h3>" + reviewLog.map((item, i) => `
+        <p><strong>${i+1}.</strong> ${item.q}<br>
+        <span style="color:var(--success)">Ans: ${item.a}</span></p>
+    `).join('');
+}
+
+loadNext();
+</script>
+</body>
+</html>
